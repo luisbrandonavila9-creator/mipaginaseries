@@ -21,7 +21,8 @@
   h2 { font-size:1.35rem; margin:0 0 12px; }
   .sub { color:var(--gris); margin:0 0 16px; }
   .btn { background:var(--rojo); color:#fff; border:0; border-radius:10px; padding:14px 22px; font-size:1.05rem; font-weight:600; min-height:48px; cursor:pointer; }
-  .btn:focus-visible, .chip:focus-visible, .mini:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid #1a5fb4; outline-offset:2px; }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .btn:focus-visible, .chip:focus-visible, .mini:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline:3px solid #1a5fb4; outline-offset:2px; }
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
   .chip { border:2px solid var(--borde); background:#fff; border-radius:999px; padding:10px 16px; font-size:1rem; min-height:44px; cursor:pointer; }
   .chip[aria-pressed="true"] { background:var(--rojo); border-color:var(--rojo); color:#fff; }
@@ -33,14 +34,20 @@
   .poster { flex:0 0 76px; height:110px; border-radius:8px; color:#fff; font-weight:800; font-size:1.6rem; display:flex; align-items:center; justify-content:center; }
   .info h3 { margin:0; font-size:1.1rem; }
   .meta { color:var(--gris); font-size:.9rem; margin:2px 0 6px; }
-  .resena { margin:0 0 8px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .resena { margin:0 0 8px; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .resena.abierta { display:block; }
   .acciones { display:flex; gap:8px; flex-wrap:wrap; }
   .mini { border:1px solid var(--borde); background:#fff; border-radius:8px; padding:8px 12px; min-height:44px; font-size:.95rem; cursor:pointer; }
   .mini[aria-pressed="true"] { background:#1f1f1f; color:#fff; border-color:#1f1f1f; }
   .vacio { color:var(--gris); background:#fff; border:1px dashed var(--borde); padding:16px; border-radius:10px; }
+  .form { display:grid; gap:14px; max-width:560px; background:#fff; border:1px solid var(--borde); border-radius:12px; padding:16px; }
+  .form label, .form legend { font-weight:600; display:block; margin-bottom:4px; padding:0; }
+  .form fieldset { border:0; margin:0; padding:0; }
+  .campo { width:100%; padding:10px 12px; font-size:1rem; font-family:inherit; border:1px solid var(--borde); border-radius:8px; }
+  .msg { min-height:1.5em; font-weight:600; margin:0; }
+  .msg.ok { color:#1b6e2e; } .msg.err { color:#b00020; }
   .bottom { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--borde); display:flex; justify-content:space-around; padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px)); }
-  .bottom a { text-decoration:none; color:var(--texto); font-size:.8rem; text-align:center; padding:6px 16px; min-height:44px; display:flex; flex-direction:column; align-items:center; }
+  .bottom a { text-decoration:none; color:var(--texto); font-size:.8rem; text-align:center; padding:6px 10px; min-height:44px; display:flex; flex-direction:column; align-items:center; }
   .bottom a[aria-current="true"] { color:var(--rojo); font-weight:700; }
   footer { text-align:center; color:var(--gris); font-size:.85rem; padding:16px; }
   @media (min-width:700px) { .lista { grid-template-columns:repeat(2,1fr); } }
@@ -57,6 +64,7 @@
     <nav class="menu" aria-label="Menú principal">
       <a href="#inicio" data-sec="inicio">Inicio</a>
       <a href="#series" data-sec="series">Series</a>
+      <a href="#agregar" data-sec="agregar">Agregar</a>
       <a href="#mis-series" data-sec="mis-series">Mis series</a>
     </nav>
   </div>
@@ -66,11 +74,11 @@
   <section id="inicio">
     <h1>Encuentra series hechas para tu estilo</h1>
     <p class="sub">Elige los géneros que te gustan y te recomendamos series.</p>
-       <ol class="pasos">
-     <li><span aria-hidden="true">1</span> Elige géneros</li>
-     <li><span aria-hidden="true">2</span> Dinos qué series te gustan</li>
-     <li><span aria-hidden="true">3</span> Recibe recomendaciones</li>
-   </ol>
+    <ol class="pasos">
+      <li><span aria-hidden="true">1</span> Elige géneros</li>
+      <li><span aria-hidden="true">2</span> Dinos qué series te gustan</li>
+      <li><span aria-hidden="true">3</span> Recibe recomendaciones</li>
+    </ol>
     <div id="generos-test" class="chips" role="group" aria-label="Géneros que te gustan"></div>
     <button class="btn" id="ver-recs">Ver recomendaciones</button>
     <div id="recs" class="lista" style="margin-top:16px" aria-live="polite"></div>
@@ -82,6 +90,31 @@
     <div id="catalogo" class="lista"></div>
   </section>
 
+  <section id="agregar">
+    <h2>Agregar una serie</h2>
+    <p class="sub">Se guarda en la base de datos y aparece en el catálogo.</p>
+    <form id="form-serie" class="form" novalidate>
+      <div>
+        <label for="f-titulo">Título</label>
+        <input id="f-titulo" class="campo" type="text" maxlength="80" autocomplete="off">
+      </div>
+      <div>
+        <label for="f-anio">Año de estreno</label>
+        <input id="f-anio" class="campo" type="number" min="1950" max="2100" inputmode="numeric">
+      </div>
+      <fieldset>
+        <legend>Géneros</legend>
+        <div id="f-generos" class="chips" role="group" aria-label="Géneros de la serie"></div>
+      </fieldset>
+      <div>
+        <label for="f-resena">Reseña corta (opcional)</label>
+        <textarea id="f-resena" class="campo" rows="3" maxlength="200"></textarea>
+      </div>
+      <button type="submit" id="f-guardar" class="btn">Guardar serie</button>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
   <section id="mis-series">
     <h2>Mis series</h2>
     <div id="mis" class="lista"></div>
@@ -91,11 +124,13 @@
 <nav class="bottom" aria-label="Menú principal móvil">
   <a href="#inicio" data-sec="inicio"><span aria-hidden="true">🏠</span>Inicio</a>
   <a href="#series" data-sec="series"><span aria-hidden="true">📺</span>Series</a>
+  <a href="#agregar" data-sec="agregar"><span aria-hidden="true">➕</span>Agregar</a>
   <a href="#mis-series" data-sec="mis-series"><span aria-hidden="true">❤️</span>Mis series</a>
 </nav>
 
-<footer>Proyecto escolar · Datos de ejemplo</footer>
+<footer>Proyecto escolar · Datos guardados en Supabase</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1"></script>
 <script>
 const SERIES = [
   { t:"Breaking Bad", a:2008, g:["Drama","Crimen","Thriller"], r:"Un profesor de química entra al mundo del narcotráfico. Tensa y adictiva." },
@@ -103,36 +138,59 @@ const SERIES = [
   { t:"The Office", a:2005, g:["Comedia"], r:"Humor incómodo y cotidiano en una oficina de papel." },
   { t:"Dark", a:2017, g:["Ciencia ficción","Misterio","Thriller"], r:"Viajes en el tiempo y secretos familiares. Hay que prestar atención." },
   { t:"Brooklyn Nine-Nine", a:2013, g:["Comedia","Crimen"], r:"Policías de comedia: ligera, divertida y fácil de maratonear." },
-  { t:"Sherlock", a:2010, g:["Misterio","Crimen","Drama"], r:"El detective clásico llevado a la actualidad con casos ingeniosos." },
-  { t:"Black Mirror", a:2011, g:["Ciencia ficción","Thriller"], r:"Historias independientes sobre los riesgos de la tecnología." },
-  { t:"Friends", a:1994, g:["Comedia","Romance"], r:"Seis amigos, mucho café y una comedia que muchos ven una y otra vez." },
-  { t:"Peaky Blinders", a:2013, g:["Drama","Crimen"], r:"Una familia de gánsteres en la Inglaterra de posguerra." },
-  { t:"Avatar: la leyenda de Aang", a:2005, g:["Animación","Fantasía"], r:"Aventura animada con grandes personajes, apta para todas las edades." },
-  { t:"Game of Thrones", a:2011, g:["Fantasía","Drama"], r:"Intrigas y guerras por el trono en un mundo de fantasía." },
-  { t:"The Bear", a:2022, g:["Drama","Comedia"], r:"El caos de una cocina de restaurante y una familia que intenta salir adelante." }
+  { t:"Sherlock", a:2010, g:["Misterio","Crimen","Drama"], r:"El detective clásico llevado a la actualidad con casos ingeniosos." }
 ];
-const GENEROS = [...new Set(SERIES.flatMap(s => s.g))].sort();
+const GENEROS_BASE = ["Animación","Ciencia ficción","Comedia","Crimen","Drama","Fantasía","Misterio","Romance","Thriller"];
+let GENEROS = [...new Set(SERIES.flatMap(s => s.g))].sort();
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+// --- Conexión con Supabase (pega tu clave PUBLISHABLE, nunca la secret) ---
+const db = supabase.createClient("https://arugqkibsnxmaysgenqx.supabase.co", "sb_publishable_eGwpsnMnKpQY82CsXUGkXA_lG6K1lSF");
+
+async function leerSeries() {
+  const { data, error } = await db.from("series").select("*").order("id");
+  if (error) { console.error(error); return []; }
+  return data;
+}
+async function crearSerie(s) {
+  return await db.from("series").insert(s).select();
+}
+async function actualizarSerie(id, cambios) {
+  return await db.from("series").update(cambios).eq("id", id).select();
+}
+async function borrarSerie(id) {
+  return await db.from("series").delete().eq("id", id);
+}
+async function recargar() {
+  const rows = await leerSeries();
+  if (rows.length) {
+    SERIES.length = 0;
+    rows.forEach(r => SERIES.push({ t:r.titulo, a:r.anio, g:r.generos || [], r:r.resena || "" }));
+    GENEROS = [...new Set(SERIES.flatMap(s => s.g))].sort();
+  }
+  pintarTodo();
+}
 
 // Estado (localStorage con try/catch por si el navegador lo bloquea)
 let pref = {};
 try { pref = JSON.parse(localStorage.getItem("pref") || "{}"); } catch (e) { pref = {}; }
 const guardar = () => { try { localStorage.setItem("pref", JSON.stringify(pref)); } catch (e) {} };
-let elegidosTest = new Set(), filtro = null, texto = "";
+let elegidosTest = new Set(), filtro = null, texto = "", formGeneros = new Set();
 
 function color(t) { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},45%,32%)`; }
-function iniciales(t) { return t.split(" ").filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join("").toUpperCase() || t[0]; }
+function iniciales(t) { return t.split(" ").filter(w => w.length > 2).slice(0, 2).map(w => w[0]).join("").toUpperCase() || t[0] || "?"; }
 
 function tarjeta(s) {
   const p = pref[s.t];
   const el = document.createElement("article");
   el.className = "card";
   el.innerHTML = `
-    <div class="poster" style="background:${color(s.t)}" role="img" aria-label="Póster de la serie ${s.t}">${iniciales(s.t)}</div>
+    <div class="poster" style="background:${color(s.t)}" role="img" aria-label="Póster de la serie ${esc(s.t)}">${esc(iniciales(s.t))}</div>
     <div class="info">
-      <h3>${s.t}</h3>
-      <p class="meta">${s.a} · ${s.g.join(", ")}</p>
-      <p class="resena">${s.r}</p>
+      <h3>${esc(s.t)}</h3>
+      <p class="meta">${esc(s.a)} · ${esc(s.g.join(", "))}</p>
+      <p class="resena">${esc(s.r)}</p>
       <div class="acciones">
         <button class="mini" data-acc="like" aria-pressed="${p === "like"}">👍 Me gusta</button>
         <button class="mini" data-acc="dislike" aria-pressed="${p === "dislike"}">👎 No me gusta</button>
@@ -147,7 +205,7 @@ function tarjeta(s) {
       e.target.textContent = r.classList.contains("abierta") ? "Ver menos" : "Ver más";
       return;
     }
-    pref[s.t] = pref[s.t] === acc ? undefined : acc; // tocar de nuevo = deshacer
+    pref[s.t] = pref[s.t] === acc ? undefined : acc;
     if (!pref[s.t]) delete pref[s.t];
     guardar(); pintarTodo();
   });
@@ -160,16 +218,17 @@ function lista(cont, arr, vacio) {
   arr.forEach(s => cont.appendChild(tarjeta(s)));
 }
 
-function chips(cont, onClick, activo) {
+function chips(cont, lst, onClick, activo) {
   cont.innerHTML = "";
-  GENEROS.forEach(g => {
+  lst.forEach(g => {
     const b = document.createElement("button");
-    b.className = "chip"; b.textContent = g;
+    b.type = "button"; b.className = "chip"; b.textContent = g;
     b.setAttribute("aria-pressed", activo(g));
     b.onclick = () => onClick(g);
     cont.appendChild(b);
   });
 }
+const pintarFormChips = () => chips($("f-generos"), GENEROS_BASE, g => { formGeneros.has(g) ? formGeneros.delete(g) : formGeneros.add(g); pintarFormChips(); }, g => formGeneros.has(g));
 
 function recomendar() {
   const gustados = new Set(SERIES.filter(s => pref[s.t] === "like").flatMap(s => s.g));
@@ -180,25 +239,48 @@ function recomendar() {
 }
 
 function pintarTodo() {
-  chips($("generos-test"), g => { elegidosTest.has(g) ? elegidosTest.delete(g) : elegidosTest.add(g); pintarTodo(); }, g => elegidosTest.has(g));
-  chips($("filtros"), g => { filtro = filtro === g ? null : g; pintarTodo(); }, g => filtro === g);
+  chips($("generos-test"), GENEROS, g => { elegidosTest.has(g) ? elegidosTest.delete(g) : elegidosTest.add(g); pintarTodo(); }, g => elegidosTest.has(g));
+  chips($("filtros"), GENEROS, g => { filtro = filtro === g ? null : g; pintarTodo(); }, g => filtro === g);
   const q = texto.trim().toLowerCase();
   const cat = SERIES.filter(s => (!filtro || s.g.includes(filtro)) && s.t.toLowerCase().includes(q));
   lista($("catalogo"), cat, "No encontramos esa serie. ¿Probamos con otro título?");
   lista($("mis"), SERIES.filter(s => pref[s.t] === "like"), "Aún no tienes series. Toca “Me gusta” en las que te gusten.");
 }
 
+// Formulario: validar -> guardar en Supabase -> volver a consultar
+$("form-serie").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("msg");
+  const fallo = t => { msg.className = "msg err"; msg.textContent = t; };
+  const titulo = $("f-titulo").value.trim();
+  const anio = parseInt($("f-anio").value, 10);
+  const resena = $("f-resena").value.trim();
+  if (!titulo) return fallo("Escribe el título de la serie.");
+  if (!(anio >= 1950 && anio <= 2100)) return fallo("El año debe estar entre 1950 y 2100.");
+  if (!formGeneros.size) return fallo("Elige al menos un género.");
+  const btn = $("f-guardar");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando...";
+  const { error } = await crearSerie({ titulo, anio, generos: [...formGeneros], resena });
+  btn.disabled = false;
+  if (error) { console.error(error); return fallo("No se pudo guardar. Intenta de nuevo."); }
+  e.target.reset(); formGeneros.clear(); pintarFormChips();
+  await recargar();
+  msg.className = "msg ok";
+  msg.textContent = "¡Serie guardada! Ya aparece en el catálogo (sección Series).";
+});
+
 $("ver-recs").onclick = recomendar;
 $("buscar").oninput = e => { texto = e.target.value; pintarTodo(); if (texto) location.hash = "#series"; };
 
-// Resaltar la sección actual en el menú
 const links = document.querySelectorAll("[data-sec]");
 function marcar() {
   const sec = (location.hash || "#inicio").slice(1);
   links.forEach(a => a.setAttribute("aria-current", a.dataset.sec === sec));
 }
 window.addEventListener("hashchange", marcar); marcar();
+pintarFormChips();
 pintarTodo();
+recargar();
 </script>
 </body>
 </html>
