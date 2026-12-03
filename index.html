@@ -92,7 +92,15 @@
 
   <section id="agregar">
     <h2>Agregar una serie</h2>
-    <p class="sub">Se guarda en la base de datos y aparece en el catálogo.</p>
+    <p class="sub">Tu sugerencia se revisará antes de aparecer en el catálogo.</p>
+    <div id="auth-box">
+    <input id="a-email" class="campo" type="email" placeholder="Correo" autocomplete="email">
+    <input id="a-pass" class="campo" type="password" placeholder="Contraseña (mínimo 8)" autocomplete="current-password">
+    <button id="a-login" type="button">Iniciar sesión</button>
+    <button id="a-registro" type="button">Registrarme</button>
+    <button id="a-salir" type="button" hidden>Cerrar sesión</button>
+    <p id="a-msg"></p>
+  </div>
     <form id="form-serie" class="form" novalidate>
       <div>
         <label for="f-titulo">Título</label>
@@ -149,12 +157,18 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&
 const db = supabase.createClient("https://arugqkibsnxmaysgenqx.supabase.co", "sb_publishable_eGwpsnMnKpQY82CsXUGkXA_lG6K1lSF");
 
 async function leerSeries() {
-  const { data, error } = await db.from("series").select("*").order("id");
+  const { data, error } = await db.from("series").select("*").eq("aprobada", true).order("id");
   if (error) { console.error(error); return []; }
   return data;
 }
 async function crearSerie(s) {
-  return await db.from("series").insert(s).select();
+  // Sin .select(): el visitante no puede leer series pendientes por RLS
+  return await db.from("series").insert({
+    titulo: s.titulo,
+    anio: s.anio,
+    generos: s.generos,
+    resena: s.resena
+  });
 }
 async function actualizarSerie(id, cambios) {
   return await db.from("series").update(cambios).eq("id", id).select();
@@ -162,6 +176,30 @@ async function actualizarSerie(id, cambios) {
 async function borrarSerie(id) {
   return await db.from("series").delete().eq("id", id);
 }
+
+// --- Usuarios (Supabase Auth) ---
+async function registrar(email, password) {
+  return await db.auth.signUp({ email, password });
+}
+async function entrar(email, password) {
+  return await db.auth.signInWithPassword({ email, password });
+}
+async function salir() {
+  return await db.auth.signOut();
+}
+
+async function actualizarSesion() {
+  const { data: { session } } = await db.auth.getSession();
+  const logueado = !!session;
+  $("a-email").hidden = logueado;
+  $("a-pass").hidden = logueado;
+  $("a-login").hidden = logueado;
+  $("a-registro").hidden = logueado;
+  $("a-salir").hidden = !logueado;
+  $("a-msg").textContent = logueado ? "Sesión: " + session.user.email : "Inicia sesión para sugerir series.";
+  $("f-guardar").disabled = !logueado;
+}
+
 async function recargar() {
   const rows = await leerSeries();
   if (rows.length) {
@@ -263,11 +301,27 @@ $("form-serie").addEventListener("submit", async e => {
   const { error } = await crearSerie({ titulo, anio, generos: [...formGeneros], resena });
   btn.disabled = false;
   if (error) { console.error(error); return fallo("No se pudo guardar. Intenta de nuevo."); }
-  e.target.reset(); formGeneros.clear(); pintarFormChips();
-  await recargar();
+    e.target.reset(); formGeneros.clear(); pintarFormChips();
   msg.className = "msg ok";
-  msg.textContent = "¡Serie guardada! Ya aparece en el catálogo (sección Series).";
+  msg.textContent = "¡Gracias! Tu sugerencia será revisada antes de aparecer en el catálogo.";
 });
+
+$("a-registro").addEventListener("click", async () => {
+  const pass = $("a-pass").value;
+  if (pass.length < 8) { $("a-msg").textContent = "La contraseña debe tener al menos 8 caracteres."; return; }
+  const { error } = await registrar($("a-email").value.trim(), pass);
+  $("a-msg").textContent = error ? "Error: " + error.message : "Cuenta creada. Si te pide confirmar, revisa tu correo.";
+});
+
+$("a-login").addEventListener("click", async () => {
+  const { error } = await entrar($("a-email").value.trim(), $("a-pass").value);
+  if (error) $("a-msg").textContent = "Correo o contraseña incorrectos.";
+});
+
+$("a-salir").addEventListener("click", salir);
+
+db.auth.onAuthStateChange(() => actualizarSesion());
+actualizarSesion();
 
 $("ver-recs").onclick = recomendar;
 $("buscar").oninput = e => { texto = e.target.value; pintarTodo(); if (texto) location.hash = "#series"; };
